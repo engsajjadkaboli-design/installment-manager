@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: https://ssl.gstatic.com 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; media-src *; img-src 'self' data: content:;">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#667eea">
+    <title>مدیریت اقساط و بدهی</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <h1>💰 مدیریت مالی</h1>
+            <div class="header-stats">
+                <div class="stat-item">
+                    <span class="stat-label">کل بدهی:</span>
+                    <span class="stat-value" id="totalDebt">0</span>
+                    <span class="stat-unit">تومان</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">سررسید امروز:</span>
+                    <span class="stat-value" id="todayDue">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="installments">اقساط</button>
+            <button class="tab-btn" data-tab="debts">بدهی‌ها</button>
+            <button class="tab-btn" data-tab="checks">چک‌ها</button>
+            <button class="tab-btn" data-tab="yearly">سالنکاری</button>
+        </div>
+
+        <!-- Tab Contents -->
+        <div class="tab-content active" id="installments">
+            <div class="section-header">
+                <h2>اقساط</h2>
+                <button class="btn-add" onclick="showAddModal('installment')">+ افزودن قسط</button>
+            </div>
+            <div class="items-list" id="installmentsList">
+                <div class="empty-state">
+                    <p>هنوز قسطی اضافه نشده است</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="debts">
+            <div class="section-header">
+                <h2>بدهی‌ها</h2>
+                <button class="btn-add" onclick="showAddModal('debt')">+ افزودن بدهی</button>
+            </div>
+            <div class="items-list" id="debtsList">
+                <div class="empty-state">
+                    <p>هنوز بدهی اضافه نشده است</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="checks">
+            <div class="section-header">
+                <h2>چک‌ها</h2>
+                <button class="btn-add" onclick="showAddModal('check')">+ افزودن چک</button>
+            </div>
+            <div class="items-list" id="checksList">
+                <div class="empty-state">
+                    <p>هنوز چکی اضافه نشده است</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="yearly">
+            <div class="section-header">
+                <h2>سالنکاری</h2>
+                <button class="btn-add" onclick="showAddModal('yearly')">+ افزودن هزینه سالانه</button>
+            </div>
+            <div class="items-list" id="yearlyList">
+                <div class="empty-state">
+                    <p>هنوز هزینه سالانه‌ای اضافه نشده است</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal -->
+        <div class="modal" id="addModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modalTitle">افزودن</h3>
+                    <button class="modal-close" onclick="closeModal()">&times;</button>
+                </div>
+                <form id="addForm" onsubmit="handleSubmit(event)">
+                    <input type="hidden" id="itemType" value="">
+                    <input type="hidden" id="editId" value="">
+                    
+                    <div class="form-group">
+                        <label>عنوان</label>
+                        <input type="text" id="itemTitle" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>مبلغ (تومان)</label>
+                        <input type="number" id="itemAmount" required>
+                    </div>
+                    
+                    <div class="form-group" id="dateGroup">
+                        <label>تاریخ سررسید</label>
+                        <input type="date" id="itemDate" required>
+                    </div>
+                    
+                    <div class="form-group" id="periodGroup" style="display:none;">
+                        <label>دوره</label>
+                        <select id="itemPeriod">
+                            <option value="monthly">ماهانه</option>
+                            <option value="yearly">سالانه</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="checkNumberGroup" style="display:none;">
+                        <label>شماره چک</label>
+                        <input type="text" id="checkNumber">
+                    </div>
+                    
+                    <div class="form-group" id="bankGroup" style="display:none;">
+                        <label>بانک</label>
+                        <input type="text" id="bankName">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>توضیحات</label>
+                        <textarea id="itemNotes" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">ذخیره</button>
+                        <button type="button" class="btn-secondary" onclick="closeModal()">انصراف</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js')
+                .then(() => console.log('Service Worker Registered'));
+        }
+    </script>
+</body>
+</html>
