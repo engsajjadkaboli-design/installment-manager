@@ -1,324 +1,250 @@
-// Storage Manager
-const storage = {
-    get(key) {
-        const data = localStorage.getItem(key);
-        return data ? JSON.parse(data) : [];
-    },
-    set(key, value) {
-        localStorage.setItem(key, JSON.stringify(value));
-    }
-};
-
-// Data Manager
-let data = {
-    installments: storage.get('installments'),
-    debts: storage.get('debts'),
-    checks: storage.get('checks'),
-    yearly: storage.get('yearly')
+// Data Management
+const DATA_KEYS = {
+    installments: 'installments_data',
+    debts: 'debts_data',
+    checks: 'checks_data',
+    yearly: 'yearly_data'
 };
 
 // Initialize
-document.addEventListener('DOMContentLoaded', function() {
-    initTabs();
-    renderAll();
+document.addEventListener('DOMContentLoaded', () => {
+    loadAllData();
+    setupTabListeners();
     updateStats();
 });
 
-// Tabs
-function initTabs() {
+// Tab Navigation
+function setupTabListeners() {
     const tabBtns = document.querySelectorAll('.tab-btn');
     tabBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            const targetTab = this.dataset.tab;
-            
-            // Update buttons
-            tabBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            
-            // Update content
-            document.querySelectorAll('.tab-content').forEach(content => {
-                content.classList.remove('active');
-            });
-            document.getElementById(targetTab).classList.add('active');
+        btn.addEventListener('click', () => {
+            const tabName = btn.getAttribute('data-tab');
+            switchTab(tabName);
         });
     });
+}
+
+function switchTab(tabName) {
+    // Hide all tabs
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+
+    // Show selected tab
+    document.getElementById(tabName).classList.add('active');
+    document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
 }
 
 // Modal
 function showAddModal(type) {
     const modal = document.getElementById('addModal');
-    const form = document.getElementById('addForm');
     const modalTitle = document.getElementById('modalTitle');
     const itemType = document.getElementById('itemType');
-    
+    const editId = document.getElementById('editId');
+
     // Reset form
-    form.reset();
-    document.getElementById('editId').value = '';
+    document.getElementById('addForm').reset();
+    editId.value = '';
+
+    // Set title and type
+    const titles = {
+        installment: 'افزودن قسط',
+        debt: 'افزودن بدهی',
+        check: 'افزودن چک',
+        yearly: 'افزودن هزینه سالانه'
+    };
+
+    modalTitle.textContent = titles[type] || 'افزودن';
     itemType.value = type;
-    
-    // Configure form based on type
-    const dateGroup = document.getElementById('dateGroup');
-    const periodGroup = document.getElementById('periodGroup');
-    const checkNumberGroup = document.getElementById('checkNumberGroup');
-    const bankGroup = document.getElementById('bankGroup');
-    
-    // Reset visibility
-    dateGroup.style.display = 'block';
-    periodGroup.style.display = 'none';
-    checkNumberGroup.style.display = 'none';
-    bankGroup.style.display = 'none';
-    
-    switch(type) {
-        case 'installment':
-            modalTitle.textContent = 'افزودن قسط';
-            periodGroup.style.display = 'block';
-            break;
-        case 'debt':
-            modalTitle.textContent = 'افزودن بدهی';
-            break;
-        case 'check':
-            modalTitle.textContent = 'افزودن چک';
-            checkNumberGroup.style.display = 'block';
-            bankGroup.style.display = 'block';
-            break;
-        case 'yearly':
-            modalTitle.textContent = 'افزودن هزینه سالانه';
-            periodGroup.style.display = 'block';
-            document.getElementById('itemPeriod').value = 'yearly';
-            break;
-    }
-    
-    modal.classList.add('show');
+
+    // Show/hide specific fields
+    document.getElementById('periodGroup').style.display = type === 'yearly' ? 'block' : 'none';
+    document.getElementById('checkNumberGroup').style.display = type === 'check' ? 'block' : 'none';
+    document.getElementById('bankGroup').style.display = type === 'check' ? 'block' : 'none';
+    document.getElementById('dateGroup').style.display = 'block';
+
+    modal.classList.add('active');
 }
 
 function closeModal() {
-    document.getElementById('addModal').classList.remove('show');
+    document.getElementById('addModal').classList.remove('active');
 }
 
-// Form Submit
 function handleSubmit(event) {
     event.preventDefault();
-    
+
     const type = document.getElementById('itemType').value;
     const editId = document.getElementById('editId').value;
-    
+
     const item = {
         id: editId || Date.now().toString(),
         title: document.getElementById('itemTitle').value,
-        amount: parseInt(document.getElementById('itemAmount').value),
+        amount: parseFloat(document.getElementById('itemAmount').value),
         date: document.getElementById('itemDate').value,
         notes: document.getElementById('itemNotes').value,
         paid: false,
-        createdAt: editId ? data[type + 's'].find(i => i.id === editId).createdAt : new Date().toISOString()
+        createdAt: editId ? JSON.parse(localStorage.getItem(DATA_KEYS[type])).find(i => i.id === editId).createdAt : new Date().toISOString()
     };
-    
-    // Add type-specific fields
-    if (type === 'installment' || type === 'yearly') {
-        item.period = document.getElementById('itemPeriod').value;
-    }
-    
+
     if (type === 'check') {
         item.checkNumber = document.getElementById('checkNumber').value;
         item.bank = document.getElementById('bankName').value;
     }
-    
-    // Save
-    const arrayKey = type + 's';
-    if (editId) {
-        const index = data[arrayKey].findIndex(i => i.id === editId);
-        data[arrayKey][index] = item;
-    } else {
-        data[arrayKey].push(item);
+
+    if (type === 'yearly') {
+        item.period = document.getElementById('itemPeriod').value;
     }
-    
-    storage.set(arrayKey, data[arrayKey]);
-    
-    // Update UI
-    renderList(type + 's');
-    updateStats();
+
+    // Save or update
+    saveItem(type, item, !!editId);
     closeModal();
-    showToast(editId ? 'با موفقیت ویرایش شد' : 'با موفقیت افزوده شد');
+    loadAllData();
+    updateStats();
+    showToast(`${item.title} با موفقیت ${editId ? 'ویرایش' : 'افزوده'} شد`, 'success');
 }
 
-// Edit Item
+function saveItem(type, item, isUpdate) {
+    let data = JSON.parse(localStorage.getItem(DATA_KEYS[type])) || [];
+
+    if (isUpdate) {
+        data = data.map(i => i.id === item.id ? item : i);
+    } else {
+        data.push(item);
+    }
+
+    localStorage.setItem(DATA_KEYS[type], JSON.stringify(data));
+}
+
+function loadAllData() {
+    loadItems('installments');
+    loadItems('debts');
+    loadItems('checks');
+    loadItems('yearly');
+}
+
+function loadItems(type) {
+    const data = JSON.parse(localStorage.getItem(DATA_KEYS[type])) || [];
+    const listElement = document.getElementById(
+        type === 'installments' ? 'installmentsList' :
+        type === 'debts' ? 'debtsList' :
+        type === 'checks' ? 'checksList' : 'yearlyList'
+    );
+
+    if (data.length === 0) {
+        listElement.innerHTML = '<div class="empty-state"><p>هنوز موردی اضافه نشده است</p></div>';
+        return;
+    }
+
+    listElement.innerHTML = data.map(item => {
+        const daysUntilDue = Math.ceil((new Date(item.date) - new Date()) / (1000 * 60 * 60 * 24));
+        const isUrgent = daysUntilDue <= 7 && daysUntilDue > 0 && !item.paid;
+        const isPast = daysUntilDue < 0 && !item.paid;
+
+        let extraInfo = '';
+        if (type === 'checks') {
+            extraInfo = `<div class="item-date">چک: ${item.checkNumber} - ${item.bank}</div>`;
+        }
+
+        const dueStatus = item.paid ? '✓ پرداخت شده' : isPast ? '⚠️ تأخیر' : isUrgent ? `⏰ ${daysUntilDue} روز` : item.date;
+
+        return `
+            <div class="item ${item.paid ? 'paid' : ''} ${isUrgent || isPast ? 'urgent' : ''}">
+                <div class="item-actions">
+                    <button class="btn-small btn-delete" onclick="deleteItem('${type}', '${item.id}')">🗑️</button>
+                    <button class="btn-small btn-edit" onclick="editItem('${type}', '${item.id}')">✏️</button>
+                    ${!item.paid ? `<button class="btn-small btn-pay" onclick="markAsPaid('${type}', '${item.id}')">✓</button>` : ''}
+                </div>
+                <div class="item-content">
+                    <div class="item-title">${item.title}</div>
+                    <div class="item-amount">${item.amount.toLocaleString('fa-IR')} تومان</div>
+                    <div class="item-date ${isUrgent || isPast ? 'urgent' : ''}">${dueStatus}</div>
+                    ${extraInfo}
+                    ${item.notes ? `<div class="item-date">${item.notes}</div>` : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
 function editItem(type, id) {
-    const item = data[type].find(i => i.id === id);
+    const data = JSON.parse(localStorage.getItem(DATA_KEYS[type])) || [];
+    const item = data.find(i => i.id === id);
+
     if (!item) return;
-    
-    // Open modal
-    const typeStr = type.replace('s', '');
-    showAddModal(typeStr);
-    
-    // Fill form
+
+    document.getElementById('itemType').value = type;
     document.getElementById('editId').value = id;
     document.getElementById('itemTitle').value = item.title;
     document.getElementById('itemAmount').value = item.amount;
     document.getElementById('itemDate').value = item.date;
     document.getElementById('itemNotes').value = item.notes || '';
-    
-    if (item.period) {
-        document.getElementById('itemPeriod').value = item.period;
+
+    if (type === 'check') {
+        document.getElementById('checkNumber').value = item.checkNumber || '';
+        document.getElementById('bankName').value = item.bank || '';
     }
-    
-    if (item.checkNumber) {
-        document.getElementById('checkNumber').value = item.checkNumber;
+
+    if (type === 'yearly') {
+        document.getElementById('itemPeriod').value = item.period || 'monthly';
     }
-    
-    if (item.bank) {
-        document.getElementById('bankName').value = item.bank;
-    }
-    
-    // Update modal title
-    const modalTitle = document.getElementById('modalTitle');
-    modalTitle.textContent = 'ویرایش ' + {
-        installments: 'قسط',
-        debts: 'بدهی',
-        checks: 'چک',
-        yearly: 'هزینه سالانه'
-    }[type];
+
+    showAddModal(type);
 }
 
-// Delete Item
 function deleteItem(type, id) {
-    if (!confirm('آیا از حذف این مورد اطمینان دارید؟')) return;
-    
-    data[type] = data[type].filter(i => i.id !== id);
-    storage.set(type, data[type]);
-    
-    renderList(type);
+    if (!confirm('آیا می‌خواهید این مورد را حذف کنید؟')) return;
+
+    let data = JSON.parse(localStorage.getItem(DATA_KEYS[type])) || [];
+    data = data.filter(i => i.id !== id);
+    localStorage.setItem(DATA_KEYS[type], JSON.stringify(data));
+
+    loadAllData();
     updateStats();
-    showToast('با موفقیت حذف شد');
+    showToast('مورد با موفقیت حذف شد', 'success');
 }
 
-// Toggle Paid
-function togglePaid(type, id) {
-    const item = data[type].find(i => i.id === id);
-    if (!item) return;
-    
-    item.paid = !item.paid;
-    item.paidAt = item.paid ? new Date().toISOString() : null;
-    
-    storage.set(type, data[type]);
-    renderList(type);
-    updateStats();
-    showToast(item.paid ? 'پرداخت شده علامت‌گذاری شد' : 'علامت پرداخت برداشته شد');
-}
+function markAsPaid(type, id) {
+    let data = JSON.parse(localStorage.getItem(DATA_KEYS[type])) || [];
+    const item = data.find(i => i.id === id);
 
-// Render
-function renderAll() {
-    renderList('installments');
-    renderList('debts');
-    renderList('checks');
-    renderList('yearly');
-}
-
-function renderList(type) {
-    const container = document.getElementById(type + 'List');
-    const items = data[type];
-    
-    if (items.length === 0) {
-        container.innerHTML = '<div class="empty-state"><p>هنوز موردی اضافه نشده است</p></div>';
-        return;
+    if (item) {
+        item.paid = true;
+        localStorage.setItem(DATA_KEYS[type], JSON.stringify(data));
+        loadAllData();
+        updateStats();
+        showToast(`${item.title} به عنوان پرداخت شده علامت گذاری شد`, 'success');
     }
-    
-    // Sort by date
-    items.sort((a, b) => new Date(a.date) - new Date(b.date));
-    
-    container.innerHTML = items.map(item => createItemCard(type, item)).join('');
 }
 
-function createItemCard(type, item) {
-    const daysUntil = getDaysUntil(item.date);
-    const isUrgent = !item.paid && daysUntil <= 7 && daysUntil >= 0;
-    const isOverdue = !item.paid && daysUntil < 0;
-    
-    let details = `
-        <div class="item-detail">📅 ${formatDate(item.date)}</div>
-        <div class="item-detail">${daysUntil >= 0 ? daysUntil + ' روز مانده' : Math.abs(daysUntil) + ' روز گذشته'}</div>
-    `;
-    
-    if (item.period) {
-        details += `<div class="item-detail">🔄 ${item.period === 'monthly' ? 'ماهانه' : 'سالانه'}</div>`;
-    }
-    
-    if (item.checkNumber) {
-        details += `<div class="item-detail">📋 چک: ${item.checkNumber}</div>`;
-    }
-    
-    if (item.bank) {
-        details += `<div class="item-detail">🏦 ${item.bank}</div>`;
-    }
-    
-    return `
-        <div class="item-card ${item.paid ? 'paid' : ''} ${isUrgent || isOverdue ? 'urgent' : ''}">
-            <div class="item-header">
-                <div class="item-title">${item.title}</div>
-                <div class="item-amount">${formatNumber(item.amount)} تومان</div>
-            </div>
-            <div class="item-details">
-                ${details}
-            </div>
-            ${item.notes ? `<div class="item-notes">📝 ${item.notes}</div>` : ''}
-            <div class="item-actions">
-                ${!item.paid ? `<button class="btn-action btn-pay" onclick="togglePaid('${type}', '${item.id}')">✓ پرداخت شد</button>` : `<button class="btn-action btn-pay" onclick="togglePaid('${type}', '${item.id}')">↺ برگردان</button>`}
-                <button class="btn-action btn-edit" onclick="editItem('${type}', '${item.id}')">✏️ ویرایش</button>
-                <button class="btn-action btn-delete" onclick="deleteItem('${type}', '${item.id}')">🗑️ حذف</button>
-            </div>
-        </div>
-    `;
-}
-
-// Stats
 function updateStats() {
-    const allItems = [
-        ...data.installments,
-        ...data.debts,
-        ...data.checks,
-        ...data.yearly
-    ];
-    
-    const totalDebt = allItems
-        .filter(item => !item.paid)
-        .reduce((sum, item) => sum + item.amount, 0);
-    
+    let totalDebt = 0;
+    let todayDue = 0;
     const today = new Date().toISOString().split('T')[0];
-    const todayDue = allItems.filter(item => 
-        !item.paid && item.date === today
-    ).length;
-    
-    document.getElementById('totalDebt').textContent = formatNumber(totalDebt);
-    document.getElementById('todayDue').textContent = todayDue;
+
+    ['installments', 'debts', 'checks', 'yearly'].forEach(type => {
+        const data = JSON.parse(localStorage.getItem(DATA_KEYS[type])) || [];
+        data.forEach(item => {
+            if (!item.paid) {
+                totalDebt += item.amount;
+                if (item.date === today) {
+                    todayDue += item.amount;
+                }
+            }
+        });
+    });
+
+    document.getElementById('totalDebt').textContent = totalDebt.toLocaleString('fa-IR');
+    document.getElementById('todayDue').textContent = todayDue.toLocaleString('fa-IR');
 }
 
-// Utilities
-function formatNumber(num) {
-    return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-}
-
-function formatDate(dateStr) {
-    const date = new Date(dateStr);
-    const options = { year: 'numeric', month: 'long', day: 'numeric' };
-    return date.toLocaleDateString('fa-IR', options);
-}
-
-function getDaysUntil(dateStr) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    const targetDate = new Date(dateStr);
-    targetDate.setHours(0, 0, 0, 0);
-    
-    const diffTime = targetDate - today;
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
-    return diffDays;
-}
-
-function showToast(message) {
+function showToast(message, type = 'success') {
     const toast = document.getElementById('toast');
     toast.textContent = message;
-    toast.classList.add('show');
-    
+    toast.className = `toast show ${type}`;
+
     setTimeout(() => {
         toast.classList.remove('show');
     }, 3000);
