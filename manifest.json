@@ -2,12 +2,13 @@
   "id": "https://engsajjadkaboli-design.github.io/installment-manager",
   "name": "مدیریت اقساط و بدهی",
   "short_name": "مدیریت مالی",
-  "description": "برنامه مدیریت اقساط، بدهی‌ها، چک‌ها و هزینه‌های سالانه",
+  "description": "برنامه مدیریت اقساط، بدهی‌ها، چک‌ها و هزینه‌های سالانه با بکاپ خودکار",
   "start_url": "/installment-manager/",
+  "scope": "/installment-manager/",
   "display": "standalone",
   "background_color": "#667eea",
   "theme_color": "#667eea",
-  "orientation": "portrait",
+  "orientation": "portrait-primary",
   "dir": "rtl",
   "lang": "fa",
   "icons": [
@@ -37,5 +38,60 @@
       "type": "image/png",
       "form_factor": "wide"
     }
-  ]
+  ],
+  "categories": [
+    "finance",
+    "productivity"
+  ],
+  "shortcuts": [
+    {
+      "name": "اقساط",
+      "short_name": "اقساط",
+      "description": "مدیریت اقساط",
+      "url": "/installment-manager/?tab=installments",
+      "icons": [
+        {
+          "src": "/installment-manager/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "بدهی‌ها",
+      "short_name": "بدهی",
+      "description": "مدیریت بدهی‌ها",
+      "url": "/installment-manager/?tab=debts",
+      "icons": [
+        {
+          "src": "/installment-manager/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "چک‌ها",
+      "short_name": "چک",
+      "description": "مدیریت چک‌ها",
+      "url": "/installment-manager/?tab=checks",
+      "icons": [
+        {
+          "src": "/installment-manager/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "/installment-manager/",
+    "method": "POST",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }
