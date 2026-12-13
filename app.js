@@ -1,6 +1,6 @@
 // Initialize EmailJS
 (function() {
-  emailjs.init("YOUR_PUBLIC_KEY"); // بعداً جایگزین کن
+  emailjs.init(template_7p9eu1c); // بعداً جایگزین کن
 })();
 
 const BACKUP_INTERVAL = 7 * 24 * 60 * 60 * 1000; // هفتگی (ms)
