@@ -2,159 +2,78 @@
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: https://ssl.gstatic.com 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; media-src *; img-src 'self' data: content:;">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#667eea">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#667eea">
-    <base href="/installment-manager/">
+    <meta name="apple-mobile-web-app-title" content="مدیریت مالی">
+    
+    <link rel="manifest" href="/installment-manager/manifest.json">
+    <link rel="icon" href="/installment-manager/icon-192.png">
+    <link rel="apple-touch-icon" href="/installment-manager/icon-192.png">
+    
     <title>مدیریت اقساط و بدهی</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="/installment-manager/style.css">
 </head>
 <body>
-    <div class="app">
+    <div class="container">
         <!-- Header -->
         <header class="header">
             <h1>💰 مدیریت مالی</h1>
-            <div class="header-stats">
-                <div class="stat-item">
-                    <span class="stat-label">کل بدهی:</span>
-                    <span class="stat-value" id="totalDebt">0</span>
-                    <span class="stat-unit">تومان</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-label">سررسید امروز:</span>
-                    <span class="stat-value" id="todayDue">0</span>
-                </div>
-            </div>
+            <p id="currentDate" class="current-date"></p>
         </header>
+
+        <!-- Dashboard -->
+        <section class="dashboard">
+            <div class="dashboard-card">
+                <h3>کل بدهی</h3>
+                <p id="totalDebt" class="dashboard-value">۰</p>
+                <span class="currency">تومان</span>
+            </div>
+            <div class="dashboard-card">
+                <h3>سررسید امروز</h3>
+                <p id="dueToday" class="dashboard-value">۰</p>
+                <span class="currency">مورد</span>
+            </div>
+        </section>
 
         <!-- Tabs -->
         <div class="tabs">
-            <button class="tab-btn active" data-tab="installments">اقساط</button>
-            <button class="tab-btn" data-tab="debts">بدهی‌ها</button>
-            <button class="tab-btn" data-tab="checks">چک‌ها</button>
-            <button class="tab-btn" data-tab="yearly">سالنکاری</button>
+            <button class="tab-btn active" data-tab="dashboard">📊 داشبورد</button>
+            <button class="tab-btn" data-tab="installments">📋 اقساط</button>
+            <button class="tab-btn" data-tab="debts">💳 بدهی‌ها</button>
+            <button class="tab-btn" data-tab="checks">🧾 چک‌ها</button>
+            <button class="tab-btn" data-tab="subscriptions">🔄 سالنکاری</button>
+            <button class="tab-btn" data-tab="settings">⚙️ تنظیمات</button>
         </div>
 
         <!-- Tab Contents -->
-        <div class="tab-content active" id="installments">
-            <div class="section-header">
-                <h2>اقساط</h2>
-                <button class="btn-add" onclick="showAddModal('installment')">+ افزودن قسط</button>
-            </div>
-            <div class="items-list" id="installmentsList">
-                <div class="empty-state">
-                    <p>هنوز قسطی اضافه نشده است</p>
+        <div class="tab-contents">
+            <!-- Dashboard Tab -->
+            <div id="dashboardTab" class="tab-content active">
+                <div class="dashboard-expanded">
+                    <h2>خلاصه وضعیت</h2>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">تعداد اقساط</span>
+                            <span class="stat-number" id="installmentsCount">۰</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">تعداد بدهی‌ها</span>
+                            <span class="stat-number" id="debtsCount">۰</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">تعداد چک‌ها</span>
+                            <span class="stat-number" id="checksCount">۰</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">تعداد سالنکاری</span>
+                            <span class="stat-number" id="subscriptionsCount">۰</span>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="tab-content" id="debts">
-            <div class="section-header">
-                <h2>بدهی‌ها</h2>
-                <button class="btn-add" onclick="showAddModal('debt')">+ افزودن بدهی</button>
-            </div>
-            <div class="items-list" id="debtsList">
-                <div class="empty-state">
-                    <p>هنوز بدهی اضافه نشده است</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="tab-content" id="checks">
-            <div class="section-header">
-                <h2>چک‌ها</h2>
-                <button class="btn-add" onclick="showAddModal('check')">+ افزودن چک</button>
-            </div>
-            <div class="items-list" id="checksList">
-                <div class="empty-state">
-                    <p>هنوز چکی اضافه نشده است</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="tab-content" id="yearly">
-            <div class="section-header">
-                <h2>سالنکاری</h2>
-                <button class="btn-add" onclick="showAddModal('yearly')">+ افزودن هزینه سالانه</button>
-            </div>
-            <div class="items-list" id="yearlyList">
-                <div class="empty-state">
-                    <p>هنوز هزینه سالانه‌ای اضافه نشده است</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Modal -->
-        <div class="modal" id="addModal">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3 id="modalTitle">افزودن</h3>
-                    <button class="modal-close" onclick="closeModal()">&times;</button>
-                </div>
-                <form id="addForm" onsubmit="handleSubmit(event)">
-                    <input type="hidden" id="itemType" value="">
-                    <input type="hidden" id="editId" value="">
-                    
-                    <div class="form-group">
-                        <label>عنوان</label>
-                        <input type="text" id="itemTitle" required>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label>مبلغ (تومان)</label>
-                        <input type="number" id="itemAmount" required>
-                    </div>
-                    
-                    <div class="form-group" id="dateGroup">
-                        <label>تاریخ سررسید</label>
-                        <input type="date" id="itemDate" required>
-                    </div>
-                    
-                    <div class="form-group" id="periodGroup" style="display:none;">
-                        <label>دوره</label>
-                        <select id="itemPeriod">
-                            <option value="monthly">ماهانه</option>
-                            <option value="yearly">سالانه</option>
-                        </select>
-                    </div>
-                    
-                    <div class="form-group" id="checkNumberGroup" style="display:none;">
-                        <label>شماره چک</label>
-                        <input type="text" id="checkNumber">
-                    </div>
-                    
-                    <div class="form-group" id="bankGroup" style="display:none;">
-                        <label>بانک</label>
-                        <input type="text" id="bankName">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label>توضیحات</label>
-                        <textarea id="itemNotes" rows="3"></textarea>
-                    </div>
-                    
-                    <div class="form-actions">
-                        <button type="submit" class="btn-primary">ذخیره</button>
-                        <button type="button" class="btn-secondary" onclick="closeModal()">انصراف</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Toast Notification -->
-        <div class="toast" id="toast"></div>
-    </div>
-
-    <script src="app.js"></script>
-    <script>
-        // Register Service Worker for PWA
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('service-worker.js')
-                .then(() => console.log('Service Worker Registered'));
-        }
-    </script>
-</body>
-</html>
+            <!-- Installments Tab -->
+            <div id="installmentsTab" class="tab-content">
+                <h2>⏰ 
