@@ -2,158 +2,322 @@
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: https://ssl.gstatic.com 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; media-src *; img-src 'self' data: content:;">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="description" content="برنامه مدیریت اقساط، بدهی‌ها، چک‌ها و هزینه‌های سالانه">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#667eea">
-    <title>مدیریت اقساط و بدهی</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-title" content="مدیر اقساط">
+    
+    <title>مدیر اقساط و بدهی‌ها</title>
+    <link rel="manifest" href="/installment-manager/manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%236366f1' width='192' height='192'/><text x='96' y='120' font-size='100' font-weight='bold' fill='white' text-anchor='middle'>₹</text></svg>">
+    <link rel="stylesheet" href="/installment-manager/style.css">
 </head>
 <body>
-    <div class="app">
+    <!-- Sidebar Drawer -->
+    <div id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h2>منو</h2>
+            <button class="btn-close" onclick="sidebarManager.close()">×</button>
+        </div>
+        <nav class="sidebar-nav">
+            <button data-tab="dashboard" class="tab-btn active">📊 داشبورد</button>
+            <button data-tab="installments" class="tab-btn">📋 اقساط</button>
+            <button data-tab="debts" class="tab-btn">💳 بدهی‌ها</button>
+            <button data-tab="checks" class="tab-btn">🏦 چک‌ها</button>
+            <button data-tab="yearly" class="tab-btn">🗓️ هزینه‌های سالانه</button>
+            <hr>
+            <button data-tab="backup" class="tab-btn">💾 باکاپ</button>
+            <button data-tab="settings" class="tab-btn">⚙️ تنظیمات</button>
+        </nav>
+    </div>
+    
+    <!-- Sidebar Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+    
+    <!-- Main Container -->
+    <div class="container">
         <!-- Header -->
         <header class="header">
-            <h1>💰 مدیریت مالی</h1>
-            <div class="header-stats">
-                <div class="stat-item">
-                    <span class="stat-label">کل بدهی:</span>
-                    <span class="stat-value" id="totalDebt">0</span>
-                    <span class="stat-unit">تومان</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-label">سررسید امروز:</span>
-                    <span class="stat-value" id="todayDue">0</span>
-                </div>
+            <div class="header-left">
+                <button class="btn-menu" onclick="sidebarManager.toggle()">☰</button>
+                <h1>مدیر اقساط</h1>
+            </div>
+            <div class="header-right">
+                <button class="btn-theme" onclick="themeManager.toggle()">🌙</button>
             </div>
         </header>
-
-        <!-- Tabs -->
-        <div class="tabs">
-            <button class="tab-btn active" data-tab="installments">اقساط</button>
-            <button class="tab-btn" data-tab="debts">بدهی‌ها</button>
-            <button class="tab-btn" data-tab="checks">چک‌ها</button>
-            <button class="tab-btn" data-tab="yearly">سالنکاری</button>
-        </div>
-
-        <!-- Tab Contents -->
-        <div class="tab-content active" id="installments">
-            <div class="section-header">
-                <h2>اقساط</h2>
-                <button class="btn-add" onclick="showAddModal('installment')">+ افزودن قسط</button>
+        
+        <!-- Currency Rates -->
+        <div id="currencyRates" class="currency-rates">
+            <div class="rate-item">
+                <span class="rate-label">در حال بارگذاری...</span>
             </div>
-            <div class="items-list" id="installmentsList">
-                <div class="empty-state">
-                    <p>هنوز قسطی اضافه نشده است</p>
+        </div>
+        
+        <!-- Tabs Navigation -->
+        <nav class="tabs-nav">
+            <button data-tab="dashboard" class="tab-btn active">📊 داشبورد</button>
+            <button data-tab="installments" class="tab-btn">📋 اقساط</button>
+            <button data-tab="debts" class="tab-btn">💳 بدهی‌ها</button>
+            <button data-tab="checks" class="tab-btn">🏦 چک‌ها</button>
+            <button data-tab="yearly" class="tab-btn">🗓️ سالانه</button>
+        </nav>
+        
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <div class="dashboard-cards">
+                <div class="card card-primary">
+                    <div class="card-title">مجموع بدهی</div>
+                    <div class="card-value" id="totalDebt">0</div>
+                    <div class="card-unit">تومان</div>
+                </div>
+                <div class="card card-warning">
+                    <div class="card-title">سررسید امروز</div>
+                    <div class="card-value" id="todayDue">0</div>
+                    <div class="card-unit">مورد</div>
+                </div>
+                <div class="card card-danger">
+                    <div class="card-title">اورژانسی (کمتر از 7 روز)</div>
+                    <div class="card-value" id="criticalCount">0</div>
+                    <div class="card-unit">مورد</div>
+                </div>
+            </div>
+            
+            <div class="dashboard-section">
+                <h3>اطلاعات سریع</h3>
+                <div class="quick-stats">
+                    <div class="stat">
+                        <span class="stat-label">کل اقساط</span>
+                        <span class="stat-value" id="totalInstallments">0</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">کل بدهی‌ها</span>
+                        <span class="stat-value" id="totalDebtsCount">0</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">کل چک‌ها</span>
+                        <span class="stat-value" id="totalChecksCount">0</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">کل هزینه‌های سالانه</span>
+                        <span class="stat-value" id="totalYearlyCount">0</span>
+                    </div>
                 </div>
             </div>
         </div>
-
-        <div class="tab-content" id="debts">
-            <div class="section-header">
-                <h2>بدهی‌ها</h2>
-                <button class="btn-add" onclick="showAddModal('debt')">+ افزودن بدهی</button>
+        
+        <!-- Installments Tab -->
+        <div id="installments" class="tab-content">
+            <div class="tab-header">
+                <h2>مدیریت اقساط</h2>
+                <button class="btn-secondary" onclick="document.getElementById('installmentForm').scrollIntoView({behavior:'smooth'})">➕ افزودن</button>
             </div>
-            <div class="items-list" id="debtsList">
-                <div class="empty-state">
-                    <p>هنوز بدهی اضافه نشده است</p>
+            
+            <form id="installmentForm" class="form">
+                <div class="form-group">
+                    <label for="inst-name">نام:</label>
+                    <input type="text" id="inst-name" name="name" required placeholder="مثال: تلفن">
                 </div>
-            </div>
-        </div>
-
-        <div class="tab-content" id="checks">
-            <div class="section-header">
-                <h2>چک‌ها</h2>
-                <button class="btn-add" onclick="showAddModal('check')">+ افزودن چک</button>
-            </div>
-            <div class="items-list" id="checksList">
-                <div class="empty-state">
-                    <p>هنوز چکی اضافه نشده است</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="tab-content" id="yearly">
-            <div class="section-header">
-                <h2>سالنکاری</h2>
-                <button class="btn-add" onclick="showAddModal('yearly')">+ افزودن هزینه سالانه</button>
-            </div>
-            <div class="items-list" id="yearlyList">
-                <div class="empty-state">
-                    <p>هنوز هزینه سالانه‌ای اضافه نشده است</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Modal -->
-        <div class="modal" id="addModal">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3 id="modalTitle">افزودن</h3>
-                    <button class="modal-close" onclick="closeModal()">&times;</button>
-                </div>
-                <form id="addForm" onsubmit="handleSubmit(event)">
-                    <input type="hidden" id="itemType" value="">
-                    <input type="hidden" id="editId" value="">
-                    
+                <div class="form-row">
                     <div class="form-group">
-                        <label>عنوان</label>
-                        <input type="text" id="itemTitle" required>
+                        <label for="inst-amount">مبلغ (تومان):</label>
+                        <input type="number" id="inst-amount" name="amount" required placeholder="0">
                     </div>
-                    
                     <div class="form-group">
-                        <label>مبلغ (تومان)</label>
-                        <input type="number" id="itemAmount" required>
+                        <label for="inst-dueDate">سررسید:</label>
+                        <input type="date" id="inst-dueDate" name="dueDate" required>
                     </div>
-                    
-                    <div class="form-group" id="dateGroup">
-                        <label>تاریخ سررسید</label>
-                        <input type="date" id="itemDate" required>
-                    </div>
-                    
-                    <div class="form-group" id="periodGroup" style="display:none;">
-                        <label>دوره</label>
-                        <select id="itemPeriod">
-                            <option value="monthly">ماهانه</option>
-                            <option value="yearly">سالانه</option>
-                        </select>
-                    </div>
-                    
-                    <div class="form-group" id="checkNumberGroup" style="display:none;">
-                        <label>شماره چک</label>
-                        <input type="text" id="checkNumber">
-                    </div>
-                    
-                    <div class="form-group" id="bankGroup" style="display:none;">
-                        <label>بانک</label>
-                        <input type="text" id="bankName">
-                    </div>
-                    
+                </div>
+                <div class="form-group">
+                    <label for="inst-desc">توضیح:</label>
+                    <textarea id="inst-desc" name="description" placeholder="توضیحات اضافی..."></textarea>
+                </div>
+                <button type="submit" class="btn-primary">ذخیره قسط</button>
+            </form>
+            
+            <div id="installmentsContainer" class="items-container"></div>
+        </div>
+        
+        <!-- Debts Tab -->
+        <div id="debts" class="tab-content">
+            <div class="tab-header">
+                <h2>مدیریت بدهی‌ها</h2>
+                <button class="btn-secondary" onclick="document.getElementById('debtForm').scrollIntoView({behavior:'smooth'})">➕ افزودن</button>
+            </div>
+            
+            <form id="debtForm" class="form">
+                <div class="form-group">
+                    <label for="debt-name">نام بدهی:</label>
+                    <input type="text" id="debt-name" name="name" required placeholder="مثال: وام بانک">
+                </div>
+                <div class="form-group">
+                    <label for="debt-creditor">طلبکار:</label>
+                    <input type="text" id="debt-creditor" name="creditor" placeholder="مثال: بانک ملت">
+                </div>
+                <div class="form-row">
                     <div class="form-group">
-                        <label>توضیحات</label>
-                        <textarea id="itemNotes" rows="3"></textarea>
+                        <label for="debt-amount">مبلغ (تومان):</label>
+                        <input type="number" id="debt-amount" name="amount" required placeholder="0">
                     </div>
-                    
-                    <div class="form-actions">
-                        <button type="submit" class="btn-primary">ذخیره</button>
-                        <button type="button" class="btn-secondary" onclick="closeModal()">انصراف</button>
+                    <div class="form-group">
+                        <label for="debt-dueDate">سررسید:</label>
+                        <input type="date" id="debt-dueDate" name="dueDate" required>
                     </div>
-                </form>
+                </div>
+                <div class="form-group">
+                    <label for="debt-desc">توضیح:</label>
+                    <textarea id="debt-desc" name="description" placeholder="توضیحات اضافی..."></textarea>
+                </div>
+                <button type="submit" class="btn-primary">ذخیره بدهی</button>
+            </form>
+            
+            <div id="debtsContainer" class="items-container"></div>
+        </div>
+        
+        <!-- Checks Tab -->
+        <div id="checks" class="tab-content">
+            <div class="tab-header">
+                <h2>مدیریت چک‌ها</h2>
+                <button class="btn-secondary" onclick="document.getElementById('checkForm').scrollIntoView({behavior:'smooth'})">➕ افزودن</button>
+            </div>
+            
+            <form id="checkForm" class="form">
+                <div class="form-group">
+                    <label for="check-number">شماره چک:</label>
+                    <input type="text" id="check-number" name="checkNumber" required placeholder="1234567890">
+                </div>
+                <div class="form-group">
+                    <label for="check-bank">بانک:</label>
+                    <input type="text" id="check-bank" name="bank" placeholder="مثال: بانک صادرات">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="check-amount">مبلغ (تومان):</label>
+                        <input type="number" id="check-amount" name="amount" required placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="check-dueDate">تاریخ سررسید:</label>
+                        <input type="date" id="check-dueDate" name="dueDate" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="check-desc">توضیح:</label>
+                    <textarea id="check-desc" name="description" placeholder="توضیحات اضافی..."></textarea>
+                </div>
+                <button type="submit" class="btn-primary">ذخیره چک</button>
+            </form>
+            
+            <div id="checksContainer" class="items-container"></div>
+        </div>
+        
+        <!-- Yearly Tab -->
+        <div id="yearly" class="tab-content">
+            <div class="tab-header">
+                <h2>هزینه‌های سالانه</h2>
+                <button class="btn-secondary" onclick="document.getElementById('yearlyForm').scrollIntoView({behavior:'smooth'})">➕ افزودن</button>
+            </div>
+            
+            <form id="yearlyForm" class="form">
+                <div class="form-group">
+                    <label for="yearly-name">نام هزینه:</label>
+                    <input type="text" id="yearly-name" name="name" required placeholder="مثال: بیمه ماشین">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="yearly-amount">مبلغ (تومان):</label>
+                        <input type="number" id="yearly-amount" name="amount" required placeholder="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="yearly-dueDate">سررسید:</label>
+                        <input type="date" id="yearly-dueDate" name="dueDate" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="yearly-desc">توضیح:</label>
+                    <textarea id="yearly-desc" name="description" placeholder="توضیحات اضافی..."></textarea>
+                </div>
+                <button type="submit" class="btn-primary">ذخیره هزینه</button>
+            </form>
+            
+            <div id="yearlyContainer" class="items-container"></div>
+        </div>
+        
+        <!-- Backup Tab -->
+        <div id="backup" class="tab-content">
+            <div class="tab-header">
+                <h2>🔒 باکاپ و بازیابی</h2>
+            </div>
+            
+            <div class="backup-section">
+                <h3>دانلود باکاپ</h3>
+                <p>فایل باکاپ رمزگذاری شده تمام اطلاعات را ذخیره می‌کند.</p>
+                <button class="btn-primary" onclick="exportBackup()">📥 دانلود باکاپ</button>
+            </div>
+            
+            <div class="backup-section">
+                <h3>ارسال باکاپ به ایمیل</h3>
+                <input type="email" id="backupEmail" placeholder="ایمیل خود را وارد کنید" class="form-control">
+                <input type="text" id="backupTemplateId" placeholder="Template ID (اختیاری)" class="form-control">
+                <button class="btn-primary" onclick="sendBackupEmail()">📧 ارسال</button>
+            </div>
+            
+            <div class="backup-section">
+                <h3>بازیابی از فایل</h3>
+                <input type="file" id="backupFile" accept=".bkp" class="form-control">
+                <button class="btn-secondary" onclick="importBackup(document.getElementById('backupFile').files[0])">📤 بازیابی</button>
+            </div>
+            
+            <div class="backup-section">
+                <h3>صادرات به CSV</h3>
+                <p>تمام اطلاعات به صورت فایل CSV صادر می‌شود.</p>
+                <button class="btn-secondary" onclick="exportCSV()">📊 صادرات CSV</button>
             </div>
         </div>
-
-        <!-- Toast Notification -->
-        <div class="toast" id="toast"></div>
+        
+        <!-- Settings Tab -->
+        <div id="settings" class="tab-content">
+            <div class="tab-header">
+                <h2>⚙️ تنظیمات</h2>
+            </div>
+            
+            <div class="settings-section">
+                <h3>تم</h3>
+                <div class="settings-item">
+                    <label>انتخاب تم:</label>
+                    <select onchange="themeManager.set(this.value)" class="form-control">
+                        <option value="light">روشن</option>
+                        <option value="dark">تاریک</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>اطلاعات برنامه</h3>
+                <div class="settings-item">
+                    <p><strong>نسخه:</strong> 2.0.0</p>
+                    <p><strong>آخرین بروزرسانی:</strong> 1405/09/23</p>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>درباره</h3>
+                <p>برنامه مدیریت اقساط، بدهی‌ها، چک‌ها و هزینه‌های سالانه با قابلیت‌های:</p>
+                <ul>
+                    <li>✓ ذخیره‌سازی محلی امن</li>
+                    <li>✓ رمزگذاری اطلاعات</li>
+                    <li>✓ هشدارهای خودکار</li>
+                    <li>✓ باکاپ خودکار</li>
+                    <li>✓ نرخ ارز زنده</li>
+                    <li>✓ تم روشن/تاریک</li>
+                </ul>
+            </div>
+        </div>
     </div>
-
-    <script src="app.js"></script>
-    <script>
-        // Register Service Worker for PWA
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('service-worker.js')
-                .then(() => console.log('Service Worker Registered'));
-        }
-    </script>
+    
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script src="/installment-manager/app.js"></script>
 </body>
 </html>
