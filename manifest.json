@@ -1,41 +1,58 @@
 {
-  "id": "https://engsajjadkaboli-design.github.io/installment-manager",
-  "name": "مدیریت اقساط و بدهی",
-  "short_name": "مدیریت مالی",
-  "description": "برنامه مدیریت اقساط، بدهی‌ها، چک‌ها و هزینه‌های سالانه",
+  "name": "مدیر اقساط و بدهی‌ها",
+  "short_name": "مدیر اقساط",
+  "description": "برنامه مدیریت اقساط، بدهی‌ها، چک‌ها و هزینه‌های سالانه با باکاپ رمزگذاری شده",
   "start_url": "/installment-manager/",
+  "scope": "/installment-manager/",
   "display": "standalone",
-  "background_color": "#667eea",
-  "theme_color": "#667eea",
   "orientation": "portrait",
   "dir": "rtl",
-  "lang": "fa",
-  "icons": [
-    {
-      "src": "/installment-manager/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/installment-manager/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
-  ],
+  "lang": "fa-IR",
+  "theme_color": "#6366f1",
+  "background_color": "#ffffff",
   "screenshots": [
     {
-      "src": "/installment-manager/screenshot-540.png",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 720'><rect fill='%236366f1' width='540' height='720'/><text x='270' y='360' font-size='120' font-weight='bold' fill='white' text-anchor='middle'>₹</text></svg>",
       "sizes": "540x720",
-      "type": "image/png",
+      "type": "image/svg+xml",
       "form_factor": "narrow"
     },
     {
-      "src": "/installment-manager/screenshot-1280.png",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1280 720'><rect fill='%236366f1' width='1280' height='720'/><text x='640' y='360' font-size='120' font-weight='bold' fill='white' text-anchor='middle'>₹</text></svg>",
       "sizes": "1280x720",
-      "type": "image/png",
+      "type": "image/svg+xml",
       "form_factor": "wide"
+    }
+  ],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' style='stop-color:%236366f1;stop-opacity:1' /><stop offset='100%' style='stop-color:%234f46e5;stop-opacity:1' /></linearGradient></defs><rect fill='url(%23g)' width='192' height='192' rx='45'/><text x='96' y='130' font-size='100' font-weight='bold' fill='white' text-anchor='middle' font-family='Arial,sans-serif'>₹</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' style='stop-color:%236366f1;stop-opacity:1' /><stop offset='100%' style='stop-color:%234f46e5;stop-opacity:1' /></linearGradient></defs><rect fill='url(%23g)' width='512' height='512' rx='120'/><text x='256' y='360' font-size='280' font-weight='bold' fill='white' text-anchor='middle' font-family='Arial,sans-serif'>₹</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "finance"],
+  "shortcuts": [
+    {
+      "name": "اقساط",
+      "short_name": "اقساط",
+      "description": "مشاهده و مدیریت اقساط",
+      "url": "/installment-manager/?tab=installments",
+      "icons": [{"src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%236366f1' width='192' height='192' rx='45'/><text x='96' y='130' font-size='80' fill='white' text-anchor='middle'>📋</text></svg>", "sizes": "192x192"}]
+    },
+    {
+      "name": "بدهی‌ها",
+      "short_name": "بدهی‌ها",
+      "description": "مشاهده و مدیریت بدهی‌ها",
+      "url": "/installment-manager/?tab=debts",
+      "icons": [{"src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%236366f1' width='192' height='192' rx='45'/><text x='96' y='130' font-size='80' fill='white' text-anchor='middle'>💳</text></svg>", "sizes": "192x192"}]
     }
   ]
 }
